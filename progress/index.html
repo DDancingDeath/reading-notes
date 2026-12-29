@@ -1,13 +1,20 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width">
-<meta name=robots content=noindex><meta name=referrer content=no-referrer><title>Page</title>
-<body style="font:16px system-ui;padding:24px"><p id=m>Loading...</p><script>
-const un=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));let last="";
-async function go(){try{const k=location.hash.slice(1);if(!k){m.textContent="This page needs its full private link.";return}
-const t=await(await fetch("data.txt?"+Date.now(),{cache:"no-store"})).text();if(t===last)return;
-const b=un(t.trim()),key=await crypto.subtle.importKey("raw",un(k),"AES-GCM",false,["decrypt"]);
-const h=new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:b.slice(0,12)},key,b.slice(12)));
-last=t;const d=new DOMParser().parseFromString(h,"text/html");document.title=d.title;
-document.head.querySelectorAll("style").forEach(x=>x.remove());d.querySelectorAll("style").forEach(x=>document.head.append(x));
-document.body.removeAttribute("style");document.body.innerHTML=d.body.innerHTML}
-catch(e){if(!last)m.textContent="The link is not complete, or the page could not be read."}}
-go();setInterval(go,60000)</script></body></html>
+<meta name=robots content=noindex><meta name=referrer content=no-referrer><title>Page</title><style id=css></style>
+<body style="font:16px system-ui;padding:24px">Loading...<script>
+// The link is #KEY or #KEY/day01. Everything is decrypted here, in the browser.
+const un=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+const part=i=>location.hash.slice(1).split("/")[i]||"";let last="",docs=null,shown=null;
+async function get(f){const r=await fetch(f+"?"+Date.now(),{cache:"no-store"});if(!r.ok)throw Error(f);
+const b=un((await r.text()).trim()),k=await crypto.subtle.importKey("raw",un(part(0)),"AES-GCM",false,["decrypt"]);
+return new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:b.slice(0,12)},k,b.slice(12)))}
+function put(h,style,title){document.body.removeAttribute("style");document.body.innerHTML=h;
+document.getElementById("css").textContent=style;document.title=title;
+document.querySelectorAll("a[data-doc]").forEach(a=>a.href="#"+part(0)+(a.dataset.doc?"/"+a.dataset.doc:""))}
+async function go(){try{if(!part(0)){document.body.textContent="This page needs its full private link.";return}
+const doc=part(1);
+if(doc){if(shown===doc)return;docs=docs||JSON.parse(await get("docs.txt"));
+if(!docs.pages[doc])throw Error("no page");put(docs.pages[doc],docs.css,doc);shown=doc;scrollTo(0,0);return}
+const h=await get("data.txt");if(shown===""&&h===last)return;const d=new DOMParser().parseFromString(h,"text/html");
+put(d.body.innerHTML,[...d.querySelectorAll("style")].map(x=>x.textContent).join(""),d.title);last=h;shown=""}
+catch(e){if(shown===null||part(1)!==shown)document.body.textContent="The link is not complete, or the page could not be read. Reload to try again."}}
+go();addEventListener("hashchange",go);setInterval(go,60000)</script></body></html>
