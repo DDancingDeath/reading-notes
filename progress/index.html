@@ -1,0 +1,13 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width">
+<meta name=robots content=noindex><meta name=referrer content=no-referrer><title>Page</title>
+<body style="font:16px system-ui;padding:24px"><p id=m>Loading...</p><script>
+const un=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));let last="";
+async function go(){try{const k=location.hash.slice(1);if(!k){m.textContent="This page needs its full private link.";return}
+const t=await(await fetch("data.txt?"+Date.now(),{cache:"no-store"})).text();if(t===last)return;
+const b=un(t.trim()),key=await crypto.subtle.importKey("raw",un(k),"AES-GCM",false,["decrypt"]);
+const h=new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:b.slice(0,12)},key,b.slice(12)));
+last=t;const d=new DOMParser().parseFromString(h,"text/html");document.title=d.title;
+document.head.querySelectorAll("style").forEach(x=>x.remove());d.querySelectorAll("style").forEach(x=>document.head.append(x));
+document.body.removeAttribute("style");document.body.innerHTML=d.body.innerHTML}
+catch(e){if(!last)m.textContent="The link is not complete, or the page could not be read."}}
+go();setInterval(go,60000)</script></body></html>
